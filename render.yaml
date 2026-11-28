@@ -1,0 +1,29 @@
+databases:
+  - name: vyaparpulse-db
+    databaseName: vyaparpulse
+    user: vyaparpulse_user
+    plan: free
+
+services:
+  - type: web
+    name: vyaparpulse-gst-ml
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: vyaparpulse-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: BACKUP_RETENTION_DAYS
+        value: "14"
+      - key: AUTO_BACKUP_INTERVAL_HOURS
+        value: "24"

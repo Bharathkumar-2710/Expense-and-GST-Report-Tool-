@@ -31,7 +31,12 @@ class Settings(BaseSettings):
     @property
     def resolved_database_url(self) -> str:
         if self.DATABASE_URL and self.DATABASE_URL.strip():
-            return self.DATABASE_URL.strip()
+            url = self.DATABASE_URL.strip()
+            if url.startswith("postgres://"):
+                url = "postgresql+psycopg2://" + url[len("postgres://") :]
+            elif url.startswith("postgresql://"):
+                url = "postgresql+psycopg2://" + url[len("postgresql://") :]
+            return url
         self.DATA_DIR.mkdir(parents=True, exist_ok=True)
         return f"sqlite:///{(self.DATA_DIR / 'vyaparpulse.db').as_posix()}"
 
