@@ -2,6 +2,7 @@
 
 from io import BytesIO
 from typing import Any
+from xml.sax.saxutils import escape
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -24,7 +25,7 @@ def _number_to_words_indian(amount: float) -> str:
     ones = [
         "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
         "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
-        "Seventeen", "Eighteen", "NineTeen".replace("T", "t"),
+        "Seventeen", "Eighteen", "Nineteen",
     ]
     tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"]
 
@@ -82,10 +83,10 @@ def generate_invoice_pdf(invoice: Invoice, business: Business) -> bytes:
     # Header banner
     header_data = [
         [
-            Paragraph(f"<b>{business.name}</b><br/>GSTIN: {business.gstin}<br/>{business.address}<br/>State: {business.state} ({business.state_code})", bold_style),
+            Paragraph(f"<b>{escape(business.name)}</b><br/>GSTIN: {escape(business.gstin)}<br/>{escape(business.address)}<br/>State: {escape(business.state)} ({escape(business.state_code)})", bold_style),
             Paragraph(
-                f"<b>TAX INVOICE</b><br/>Invoice #: {invoice.invoice_number}<br/>Date: {invoice.invoice_date.isoformat()}<br/>"
-                f"Due Date: {invoice.due_date.isoformat() if invoice.due_date else 'On Receipt'}<br/>Status: {invoice.payment_status.upper()}",
+                f"<b>TAX INVOICE</b><br/>Invoice #: {escape(invoice.invoice_number)}<br/>Date: {invoice.invoice_date.isoformat()}<br/>"
+                f"Due Date: {invoice.due_date.isoformat() if invoice.due_date else 'On Receipt'}<br/>Status: {escape(invoice.payment_status.upper())}",
                 sub_style,
             ),
         ]
@@ -110,11 +111,11 @@ def generate_invoice_pdf(invoice: Invoice, business: Business) -> bytes:
         [
             [
                 Paragraph(
-                    f"<b>Bill To:</b><br/>{invoice.customer_name}<br/>GSTIN: {invoice.customer_gstin or 'Unregistered (B2C)'}",
+                    f"<b>Bill To:</b><br/>{escape(invoice.customer_name)}<br/>GSTIN: {escape(invoice.customer_gstin or 'Unregistered (B2C)')}",
                     bold_style,
                 ),
                 Paragraph(
-                    f"<b>Place of Supply:</b> {invoice.place_of_supply_state} ({invoice.place_of_supply_code})<br/>"
+                    f"<b>Place of Supply:</b> {escape(invoice.place_of_supply_state)} ({escape(invoice.place_of_supply_code)})<br/>"
                     f"<b>Supply Type:</b> {supply_label}",
                     sub_style,
                 ),
@@ -140,7 +141,7 @@ def generate_invoice_pdf(invoice: Invoice, business: Business) -> bytes:
         rows.append(
             [
                 str(idx),
-                Paragraph(item.description, sub_style),
+                Paragraph(escape(item.description), sub_style),
                 item.hsn_sac,
                 f"{item.quantity:g} {item.unit}",
                 f"{item.rate:,.2f}",
@@ -199,7 +200,7 @@ def generate_invoice_pdf(invoice: Invoice, business: Business) -> bytes:
     elements.append(Paragraph(f"<b>Amount in Words:</b> {_number_to_words_indian(invoice.total_amount)}", bold_style))
     if invoice.notes:
         elements.append(Spacer(1, 3 * mm))
-        elements.append(Paragraph(f"<b>Notes:</b> {invoice.notes}", sub_style))
+        elements.append(Paragraph(f"<b>Notes:</b> {escape(invoice.notes)}", sub_style))
     elements.append(Spacer(1, 8 * mm))
     elements.append(Paragraph(f"<i>{GST_COMPLIANCE_DISCLAIMER}</i>", ParagraphStyle("Disc", parent=sub_style, fontSize=7.5)))
 
@@ -302,8 +303,8 @@ def generate_gst_report_pdf(report: dict) -> bytes:
     styles = getSampleStyleSheet()
     s = report["summary"]
     elements: list[Any] = [
-        Paragraph(f"<b>GST Summary Report (GSTR-1 & GSTR-3B Working)</b> — {report['period']}", styles["Title"]),
-        Paragraph(f"Business: <b>{report['business']['name']}</b> | GSTIN: <b>{report['business']['gstin']}</b> | State: {report['business']['state']}", styles["Normal"]),
+        Paragraph(f"<b>GST Summary Report (GSTR-1 &amp; GSTR-3B Working)</b> — {escape(str(report['period']))}", styles["Title"]),
+        Paragraph(f"Business: <b>{escape(report['business']['name'])}</b> | GSTIN: <b>{escape(report['business']['gstin'])}</b> | State: {escape(report['business']['state'])}", styles["Normal"]),
         Spacer(1, 6 * mm),
     ]
 

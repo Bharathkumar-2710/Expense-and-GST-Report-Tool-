@@ -65,8 +65,13 @@ def create_invoice(
 
     inv_num = payload.invoice_number
     if not inv_num:
-        count = db.query(Invoice).filter(Invoice.business_id == biz.id).count()
-        inv_num = f"{biz.invoice_prefix}-{payload.invoice_date.year}-{1001 + count}"
+        seq = 1001 + db.query(Invoice).filter(Invoice.business_id == biz.id).count()
+        while True:
+            candidate = f"{biz.invoice_prefix}-{payload.invoice_date.year}-{seq}"
+            if not db.query(Invoice.id).filter(Invoice.business_id == biz.id, Invoice.invoice_number == candidate).first():
+                inv_num = candidate
+                break
+            seq += 1
 
     existing = (
         db.query(Invoice)

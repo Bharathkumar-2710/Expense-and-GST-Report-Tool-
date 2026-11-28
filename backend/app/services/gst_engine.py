@@ -1,7 +1,7 @@
 """Indian GST calculation engine (CGST/SGST/IGST) and GSTR-1 / GSTR-3B report builder."""
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 from sqlalchemy.orm import Session, selectinload
@@ -108,8 +108,7 @@ def _period_bounds(year: int, month: int | None = None) -> tuple[date, date]:
     if month == 12:
         end = date(year, 12, 31)
     else:
-        end = date(year, month + 1, 1) - pd.Timedelta(days=1)
-        end = end.date() if hasattr(end, "date") else end
+        end = date(year, month + 1, 1) - timedelta(days=1)
     return start, end
 
 
